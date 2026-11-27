@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TACTIC CORE</title>
+<meta name="description" content="TACTIC CORE - 像素战术小队 Roguelite">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0f18'/%3E%3Crect x='6' y='2' width='4' height='12' fill='%2357e2c9'/%3E%3Crect x='2' y='6' width='12' height='4' fill='%2357e2c9'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%23ff5d6c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 标题页 ============ -->
+  <section id="screen-title" class="screen active">
+    <div class="title-grid" aria-hidden="true"></div>
+    <div class="title-glow" aria-hidden="true"></div>
+    <div class="title-inner">
+      <p class="credit">developed by <b>MOSCATO</b></p>
+      <h1 class="logo">TACTIC<span>CORE</span></h1>
+      <p class="tagline">像素战术小队 &nbsp;/&nbsp; 随机任务 &nbsp;/&nbsp; 永久改装</p>
+
+      <div class="title-actions">
+        <button id="btn-new" class="btn primary">开始任务</button>
+        <button id="btn-continue" class="btn">继续存档</button>
+        <button id="btn-pvp" class="btn">联机对战</button>
+        <button id="btn-shop" class="btn">特工中心</button>
+        <button id="btn-reset" class="btn small danger">清除账号</button>
+      </div>
+      <p id="title-credits" class="credits-line">信用点 0 · 已拥有 4 / 60 · 编队 3 / 3</p>
+      <p id="save-note" class="save-note">暂无存档，将从 MISSION 01 开始</p>
+
+      <div class="howto">
+        <div class="howto-col">
+          <h3>怎么玩</h3>
+          <p>点击队员选中 → 点击蓝色格移动（1 AP）→ 点击射程内敌人攻击（1 AP）。</p>
+          <p>每名特工按负重决定行动点（2-4 AP），打完按 <kbd>空格</kbd> 结束回合。</p>
+        </div>
+        <div class="howto-col">
+          <h3>活下去</h3>
+          <p>箱子提供掩体，降低敌方命中；墙与箱子都会挡住子弹与视线。爆破兵每回合可用 2 AP 炸开掩体。</p>
+          <p>消灭全部敌人即可过关，每关三选一改装；每 5 关出现首领「典狱长」。</p>
+        </div>
+      </div>
+
+      <p class="credit-foot">TACTIC CORE v1.2 · 单机战役 + MQTT 联机 · 无其他外部 API</p>
+    </div>
+  </section>
+
+  <!-- ============ 战斗页 ============ -->
+  <section id="screen-battle" class="screen">
+    <div class="battle-wrap">
+      <header class="topbar">
+        <div class="tag">MISSION <span id="hud-mission">01</span></div>
+        <div class="tag">TURN <span id="hud-turn">1</span></div>
+        <div class="tag danger">HOSTILES <span id="hud-hostiles">0</span></div>
+        <div class="topbar-spacer"></div>
+        <button id="btn-mute" class="icon-btn" title="音效开关">♪</button>
+        <button id="btn-quit" class="icon-btn" title="退出任务">✕</button>
+      </header>
+
+      <div class="battle-main">
+        <div class="stage-wrap">
+          <div class="stage-frame">
+            <canvas id="game" width="448" height="288"></canvas>
+            <div class="scanlines" aria-hidden="true"></div>
+          </div>
+          <div id="hint" class="hint">点击队员开始行动</div>
+        </div>
+
+        <aside class="sidebar">
+          <div class="side-title">SQUAD</div>
+          <div id="squad" class="squad"></div>
+          <div class="side-title">BATTLE LOG</div>
+          <div id="log" class="log"></div>
+          <button id="btn-end-turn" class="btn end">结束回合 <kbd>SPACE</kbd></button>
+          <div class="keys">
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 选人</span>
+            <span><kbd>S</kbd> 技能</span>
+            <span><kbd>ESC</kbd> 取消</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 特工中心 ============ -->
+  <section id="screen-shop" class="screen">
+    <div class="shop-wrap">
+      <header class="shop-top">
+        <button id="shop-back" class="btn small" type="button">← 返回标题</button>
+        <div class="shop-title">特工中心</div>
+        <div class="shop-credits">信用点 <b id="shop-credits">0</b></div>
+      </header>
+
+      <div class="squad-bar">
+        <div class="squad-bar-head">
+          <span class="side-title">出战编队</span>
+          <span id="squad-count" class="squad-count">3 / 3</span>
+        </div>
+        <div id="squad-slots" class="squad-slots"></div>
+        <p id="shop-hint" class="shop-hint">战役带 3 名；联机 1v1 每人 4 名，2v2 与 1v1v1 每人 2 名，1v1v1v1 每人 1 名。点击已拥有特工即可编入或移出。</p>
+      </div>
+
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 联机大厅 ============ -->
+  <section id="screen-pvp" class="screen">
+    <div class="pvp-wrap">
+      <header class="pvp-top">
+        <button id="pvp-back" class="btn small">← 返回标题</button>
+        <div class="pvp-title">联机对战 <span>v1.2</span></div>
+        <div id="net-status" class="net-status offline">● 离线</div>
+      </header>
+
+      <div class="pvp-grid">
+        <div class="pvp-panel">
+          <div class="side-title">玩家</div>
+
+          <label class="field">
+            <span>昵称</span>
+            <input id="pvp-name" maxlength="10" placeholder="你的代号" autocomplete="off">
+          </label>
+
+          <div class="field">
+            <span>出战特工（按模式自动调整人数）</span>
+            <div id="pvp-agent-picks" class="agent-picks"></div>
+            <div id="pvp-agent-info" class="pvp-agent-info"></div>
+          </div>
+
+          <div class="field">
+            <span>模式</span>
+            <div id="mode-pick" class="chip-row">
+              <button type="button" class="chip active" data-mode="1v1">1v1 · 4名</button>
+              <button type="button" class="chip" data-mode="2v2">2v2 · 2名</button>
+              <button type="button" class="chip" data-mode="ffa3">1v1v1 · 2名</button>
+              <button type="button" class="chip" data-mode="ffa">1v1v1v1 · 1名</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span>加入房间</span>
+            <div class="join-row">
+              <input id="pvp-code" maxlength="5" placeholder="房间号" autocomplete="off">
+              <button id="pvp-join" class="btn" type="button">加入</button>
+            </div>
+          </div>
+
+          <button id="pvp-create" class="btn primary wide" type="button">创建房间</button>
+          <p id="pvp-note" class="pvp-note">创建房间后，把房间号发给朋友即可联机。</p>
+        </div>
+
+        <div class="pvp-panel room-panel">
+          <div class="room-head">
+            <div>
+              <div class="side-title">房间</div>
+              <div id="pvp-room-code" class="room-code">——</div>
+            </div>
+            <div class="room-actions">
+              <button id="pvp-copy" class="icon-btn" type="button" title="复制房间号">⧉</button>
+              <button id="pvp-leave" class="icon-btn" type="button" title="离开房间">✕</button>
+            </div>
+          </div>
+
+          <div id="pvp-players" class="pvp-players"></div>
+
+          <div class="room-foot">
+            <button id="pvp-ready" class="btn" type="button">准备</button>
+            <button id="pvp-start" class="btn primary" type="button">开始对战</button>
+          </div>
+          <p id="pvp-lobby-hint" class="pvp-note">创建房间，或输入房间号加入朋友。</p>
+        </div>
+      </div>
+
+      <div class="pvp-howto">
+        <div>
+          <h3>联机规则</h3>
+          <p>房主选定模式并开局；1v1 需 2 人，1v1v1 需 3 人，2v2 与 1v1v1v1 需 4 人，全员准备后开始。</p>
+        </div>
+        <div>
+          <h3>圆形视野</h3>
+          <p>对战镜头只显示你当前单位周围的圆形区域，圆外完全不可见。视野随职业变化：狙击 6 格、侦察 5 格、突击 / 医疗 / 矛骑 / 法师 / 爆破 3 格、步兵 / 霰弹 2.5 格。</p>
+        </div>
+        <div>
+          <h3>行动</h3>
+          <p>每名特工按负重决定行动点（2-4 AP）：移动 1 AP、攻击 1 AP、技能按说明消耗；空格结束本方回合。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 联机战斗页 ============ -->
+  <section id="screen-pvp-battle" class="screen">
+    <div class="battle-wrap">
+      <header class="topbar">
+        <div class="tag">ROOM <span id="pvp-hud-room">----</span></div>
+        <div class="tag">ROUND <span id="pvp-hud-round">1</span></div>
+        <div class="tag danger">TURN <span id="pvp-hud-turn">----</span></div>
+        <div class="topbar-spacer"></div>
+        <button id="pvp-mute" class="icon-btn" title="音效开关">♪</button>
+        <button id="pvp-quit" class="icon-btn" title="离开对局">✕</button>
+      </header>
+
+      <div class="battle-main">
+        <div class="stage-wrap pvp-stage">
+          <div class="stage-frame pvp-frame">
+            <canvas id="pvp-canvas" width="480" height="352"></canvas>
+            <div class="scanlines" aria-hidden="true"></div>
+          </div>
+          <div id="pvp-hint" class="hint">连接中……</div>
+          <p class="fog-caption">视野：以当前单位为中心，直径 5 格圆形 · 圆外不可见</p>
+        </div>
+
+        <aside class="sidebar">
+          <div class="side-title">你的单位</div>
+          <div id="pvp-me" class="pvp-me"></div>
+
+          <div class="side-title">战局</div>
+          <div id="pvp-roster" class="pvp-roster"></div>
+
+          <div class="side-title">战斗日志</div>
+          <div id="pvp-log" class="log"></div>
+
+          <button id="pvp-end" class="btn end" type="button">结束回合 <kbd>SPACE</kbd></button>
+          <div class="keys">
+            <span><kbd>S</kbd> 技能</span>
+            <span><kbd>ESC</kbd> 取消</span>
+            <span><kbd>SPACE</kbd> 结束回合</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 联机结算 ============ -->
+  <div id="overlay-pvp" class="overlay">
+    <div class="panel">
+      <p id="pvp-result-eyebrow" class="eyebrow">MATCH OVER</p>
+      <h2 id="pvp-result-title">胜利</h2>
+      <p id="pvp-result-desc" class="panel-sub">房间 ----</p>
+      <div class="title-actions">
+        <button id="pvp-result-lobby" class="btn primary">返回大厅</button>
+        <button id="pvp-result-home" class="btn">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 改装选择 ============ -->
+  <div id="overlay-upgrade" class="overlay">
+    <div class="panel">
+      <p class="eyebrow">MISSION CLEAR</p>
+      <h2>选择一项改装</h2>
+      <p class="panel-sub">改装永久生效，小队回复 30% 生命，阵亡队员以 40% 生命归队。</p>
+      <p id="reward-line" class="reward-line">本次获得 0 信用点</p>
+      <div id="upgrade-cards" class="upgrade-cards"></div>
+    </div>
+  </div>
+
+  <!-- ============ 失败 ============ -->
+  <div id="overlay-end" class="overlay">
+    <div class="panel">
+      <p class="eyebrow danger-text">SQUAD DOWN</p>
+      <h2 id="end-title">小队全灭</h2>
+      <p id="end-desc" class="panel-sub">任务失败。改装会保留，重试本关时小队满血。</p>
+      <div class="title-actions">
+        <button id="btn-retry" class="btn primary">重试本关</button>
+        <button id="btn-home" class="btn">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/net.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
